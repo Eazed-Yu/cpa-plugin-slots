@@ -16,7 +16,12 @@ import (
 
 const defaultLimit = 3
 const statsPath = "/slots/stats"
-const version = "0.1.0"
+const version = "0.1.1"
+
+// The host RPC projection uses lowercase keys, unlike the SDK's untagged Go struct.
+type managementRegistration struct {
+	Routes []api.ManagementRoute `json:"routes"`
+}
 
 type registration struct {
 	Schema       uint32          `json:"schema_version"`
@@ -103,7 +108,7 @@ func (l *limiter) dispatch(call *wire.Call) (*wire.Result, error) {
 		l.release(event.RequestID)
 		data = struct{}{}
 	case abi.MethodManagementRegister:
-		data = api.ManagementRegistrationResponse{Routes: []api.ManagementRoute{{Method: "GET", Path: statsPath}}}
+		data = managementRegistration{Routes: []api.ManagementRoute{{Method: "GET", Path: statsPath}}}
 	case abi.MethodManagementHandle:
 		body, err := json.Marshal(l.stats())
 		if err != nil {

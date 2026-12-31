@@ -7,6 +7,29 @@ import (
 	"testing"
 )
 
+// Project the actual management.register response into CPA's RPC shape.
+// Unknown keys are silently skipped by ABI v2, including incorrect casing.
+func TestManagementRouteRPCProjection(t *testing.T) {
+	key, _ := wire.Lookup(wire.Plugin, abi.MethodManagementRegister)
+	f, err := wire.Encode(key, wire.Request, api.ManagementRegistrationRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reply, err := wire.Handle(f, nil, newLimiter(3).dispatch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var host struct {
+		Routes []api.ManagementRoute `json:"routes,omitempty"`
+	}
+	if err = wire.Decode(reply, &host); err != nil {
+		t.Fatal(err)
+	}
+	if len(host.Routes) != 1 || host.Routes[0].Method != "GET" || host.Routes[0].Path != "/slots/stats" {
+		t.Fatalf("missing stats route: %+v", host.Routes)
+	}
+}
+
 // Check the SDK's binary field projection, in particular the dynamic metadata
 // string and credential-only scope. A dropped scope would reject the whole request.
 func TestAfterAuthWireScope(t *testing.T) {
